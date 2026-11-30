@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Interaktywny prototyp ekranu urządzenia mobilnego WMS — Rozpoczęcie rozładunku (Dynamics 365 SCM)" />
+  <title>Symulator Ekranu Mobilnego WMS — Rozpoczęcie rozładunku</title>
+  <!-- Ładowanie Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Ładowanie czcionki Inter oraz JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 antialiased">
+
+  <!-- Główny kontener układu: Urządzenie mobilne + Panel inspektora XML -->
+  <div class="w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8">
+
+    <!-- RAMKA PRZEMYSŁOWEGO TERMINALA MOBILNEGO (np. Zebra TC52 / Honeywell) -->
+    <section aria-label="Urządzenie mobilne WMS" class="w-full max-w-[380px] bg-slate-800 rounded-[36px] p-3.5 sm:p-4 pb-5 shadow-2xl ring-2 ring-slate-600/80 flex-shrink-0">
+      
+      <!-- Głośnik urządzenia -->
+      <div class="w-16 h-1.5 bg-slate-950 rounded-full mx-auto mb-3 border border-slate-700"></div>
+
+      <!-- Ekran dotykowy urządzenia -->
+      <div class="bg-slate-50 rounded-2xl overflow-hidden h-[630px] sm:h-[650px] flex flex-col border-2 border-slate-950 relative shadow-inner">
+        
+        <!-- Pasek systemowy terminala (Android / Handheld) -->
+        <div class="bg-slate-950 text-slate-200 text-[11px] font-semibold px-3.5 py-1.5 flex items-center justify-between tracking-wide">
+          <span id="deviceClock">10:44</span>
+          <div class="flex items-center gap-2.5">
+            <!-- Ikona skanera -->
+            <span class="inline-flex items-center gap-1 text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              SCAN
+            </span>
+            <span>Wi-Fi</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <!-- Nagłówek aplikacji WMS (PageTitle i MenuItemName z XML) -->
+        <header class="bg-slate-900 text-white px-3.5 py-3 flex items-center gap-3 shadow-md">
+          <button
+            type="button"
+            id="headerCancelBtn"
+            title="Anuluj (CancelExitProcess)"
+            aria-label="Wróć / Anuluj"
+            class="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 active:bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <h1 class="text-base sm:text-[17px] font-bold leading-tight truncate">
+              Rozpoczęcie rozładunku
+            </h1>
+            <p class="text-[11px] text-slate-400 font-mono truncate mt-0.5">
+              REJ_Rozpoczęci rozład ADM
+            </p>
+          </div>
+        </header>
+
+        <!-- InfoAndSecondaryInputArea: Kontrolka name="error" Status="3" -->
+        <div class="px-3.5 pt-3">
+          <div
+            id="statusBanner"
+            role="status"
+            aria-live="polite"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-l-4 border-emerald-600 bg-emerald-50 text-emerald-950 text-sm font-semibold shadow-sm transition-all duration-200"
+          >
+            <svg id="statusIcon" class="w-5 h-5 text-emerald-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span id="statusText" class="leading-snug">Praca zakończona</span>
+          </div>
+        </div>
+
+        <!-- PrimaryInputArea: Kontrolka name="DeliveryUnloadingId" -->
+        <main class="flex-1 px-3.5 py-4 flex flex-col gap-3.5 overflow-y-auto">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <label for="DeliveryUnloadingId" class="block text-[15px] font-bold text-slate-900 mb-2.5 leading-snug">
+              Wprowadź ładunek lub identyfikator terminu
+            </label>
+
+            <!-- Pole tekstowe z przyciskiem wyzwalania skanera -->
+            <div
+              id="inputWrapper"
+              class="flex items-stretch border-2 border-sky-600 rounded-xl overflow-hidden bg-white focus-within:ring-4 focus-within:ring-sky-500/20 transition-all"
+            >
+              <input
+                type="text"
+                id="DeliveryUnloadingId"
+                name="DeliveryUnloadingId"
+                maxlength="20"
+                autocomplete="off"
+                placeholder="Zeskanuj lub wpisz ID..."
+                autofocus
+                class="flex-1 min-w-0 px-3 py-3 text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:text-sm focus:outline-none tracking-wide"
+              />
+
+              <!-- Przycisk wyczyszczenia pola (widoczny po wpisaniu tekstu) -->
+              <button
+                type="button"
+                id="clearInputBtn"
+                title="Wyczyść pole"
+                aria-label="Wyczyść pole"
+                class="hidden px-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+
+              <!-- Przycisk symulacji skanera kodów kreskowych (PreferredInputMode="Scanning") -->
+              <button
+                type="button"
+                id="scanBtn"
+                title="Symuluj skanowanie kodu kreskowego"
+                aria-label="Skanuj kod kreskowy"
+                class="bg-sky-50 hover:bg-sky-100 active:bg-sky-200 border-l border-sky-200 text-sky-700 px-3.5 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="7" y1="8" x2="7" y2="16"></line>
+                  <line x1="10" y1="8" x2="10" y2="16"></line>
+                  <line x1="14" y1="8" x2="14" y2="16"></line>
+                  <line x1="17" y1="8" x2="17" y2="16"></line>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Metadane kontrolki (Tryb wprowadzania oraz licznik znaków max 20) -->
+            <div class="flex items-center justify-between mt-2.5 text-xs text-slate-500">
+              <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-full">
+                Tryb: Skanowanie (Alpha)
+              </span>
+              <span id="charCounter" class="font-mono font-medium">0 / 20</span>
+            </div>
+          </div>
+
+          <!-- Szybkie przykłady kodów do przetestowania skanowania -->
+          <div class="bg-slate-100/80 border border-slate-200/80 rounded-xl p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Przykładowe kody do skanowania:
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-scan="LD-2026-004819"
+                class="chip-btn bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-dashed border-slate-400 hover:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs font-mono font-medium transition-colors cursor-pointer"
+              >
+                LD-2026-004819
+              </button>
+              <button
+                type="button"
+                data-scan="APT-88412"
+                class="chip-btn bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-dashed border-slate-400 hover:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs font-mono font-medium transition-colors cursor-pointer"
+              >
+                APT-88412
+              </button>
+              <button
+                type="button"
+                data-scan="TERM-PL-0092"
+                class="chip-btn bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-dashed border-slate-400 hover:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs font-mono font-medium transition-colors cursor-pointer"
+              >
+                TERM-PL-0092
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <!-- PrimaryActionArea: Przyciski OK (defaultButton="1") oraz Anuluj (CancelExitProcess) -->
+        <div class="bg-white border-t border-slate-200 p-3.5 grid grid-cols-5 gap-2.5">
+          <button
+            type="button"
+            id="btnCancel"
+            class="col-span-2 h-12 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-800 font-bold text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            Anuluj
+          </button>
+
+          <button
+            type="button"
+            id="btnOk"
+            class="col-span-3 h-12 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white font-bold text-base shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            OK
+          </button>
+        </div>
+
+        <!-- Stopka aplikacji WMS z informacjami o sesji z XML -->
+        <footer class="bg-slate-100 border-t border-slate-200 px-3.5 py-1.5 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Użytkownik: <strong class="text-slate-700 font-mono">4004266</strong></span>
+          <span class="font-mono">v10.0.47 (pl)</span>
+        </footer>
+      </div>
+
+      <!-- Dolny pasek sprzętowy terminala -->
+      <div class="flex justify-center mt-3.5">
+        <div class="w-28 h-1.5 bg-slate-600 rounded-full"></div>
+      </div>
+    </section>
+
+    <!-- PANEL PROJEKTANTA: INSPEKTOR XML I DZIENNIK INTERAKCJI -->
+    <aside class="w-full max-w-[420px] bg-white border border-slate-200 rounded-2xl p-5 shadow-lg flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Inspektor XML &amp; Interakcji</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Odwzorowanie struktury Dynamics 365 SCM</p>
+        </div>
+        <button
+          type="button"
+          id="resetAllBtn"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+        >
+          Resetuj stan
+        </button>
+      </div>
+
+      <!-- Metadane odczytane z XML -->
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5">
+          <span class="block text-[11px] text-slate-500">Step Id</span>
+          <span class="font-mono font-semibold text-slate-900 break-all">DeliveryUnloadingId</span>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5">
+          <span class="block text-[11px] text-slate-500">PagePattern</span>
+          <span class="font-mono font-semibold text-slate-900">Default</span>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5">
+          <span class="block text-[11px] text-slate-500">Typ / Limit znaków</span>
+          <span class="font-mono font-semibold text-slate-900">String / max 20</span>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5">
+          <span class="block text-[11px] text-slate-500">Region Azure</span>
+          <span class="font-mono font-semibold text-slate-900">westeurope</span>
+        </div>
+      </div>
+
+      <!-- Podgląd aktualnej wartości kontrolki na żywo -->
+      <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <span class="block text-[11px] font-semibold text-sky-800 uppercase tracking-wider">Bieżąca wartość pola</span>
+          <span id="liveValuePreview" class="font-mono text-sm font-bold text-slate-900 mt-0.5 block">
+            (puste)
+          </span>
+        </div>
+        <span class="text-[11px] font-mono bg-white border border-sky-200 text-sky-700 px-2 py-1 rounded-md">
+          InputType: 18125
+        </span>
+      </div>
+
+      <!-- Dziennik zdarzeń ekranu -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Dziennik zdarzeń ekranu</span>
+          <button
+            type="button"
+            id="clearLogBtn"
+            class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
+          >
+            Wyczyść log
+          </button>
+        </div>
+        <div
+          id="eventLog"
+          class="bg-slate-900 text-slate-200 rounded-xl p-3 font-mono text-xs h-56 overflow-y-auto space-y-2 leading-relaxed shadow-inner"
+        >
+          <div class="border-b border-slate-800 pb-1.5">
+            <span class="text-sky-400">[INIT]</span> Załadowano krok <strong class="text-white">DeliveryUnloadingId</strong>. Status początkowy: <span class="text-emerald-400">"Praca zakończona" (Status=3)</span>.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Logika interakcji ekranu mobilnego WMS -->
+  <script>
+    // Referencje do elementów DOM
+    const inputEl = document.getElementById('DeliveryUnloadingId');
+    const inputWrapper = document.getElementById('inputWrapper');
+    const clearInputBtn = document.getElementById('clearInputBtn');
+    const charCounter = document.getElementById('charCounter');
+    const statusBanner = document.getElementById('statusBanner');
+    const statusIcon = document.getElementById('statusIcon');
+    const statusText = document.getElementById('statusText');
+    const btnOk = document.getElementById('btnOk');
+    const btnCancel = document.getElementById('btnCancel');
+    const headerCancelBtn = document.getElementById('headerCancelBtn');
+    const scanBtn = document.getElementById('scanBtn');
+    const eventLog = document.getElementById('eventLog');
+    const liveValuePreview = document.getElementById('liveValuePreview');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    const chips = document.querySelectorAll('.chip-btn');
+    const deviceClock = document.getElementById('deviceClock');
+
+    // Aktualizacja zegara na pasku urządzenia
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      deviceClock.textContent = `${hours}:${minutes}`;
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // Formatowanie znacznika czasu do logów
+    function getTimeStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    // Dodawanie wpisu do dziennika zdarzeń
+    function addLog(message, colorClass = 'text-slate-200') {
+      const entry = document.createElement('div');
+      entry.className = 'border-b border-slate-800 pb-1.5';
+      entry.innerHTML = `<span class="text-sky-400">[${getTimeStr()}]</span> <span class="${colorClass}">${message}</span>`;
+      eventLog.prepend(entry);
+    }
+
+    // Zmiana wyglądu i treści paska statusu (InfoAndSecondaryInputArea)
+    function setBanner(text, variant = 'success') {
+      statusText.textContent = text;
+
+      if (variant === 'error') {
+        statusBanner.className = 'flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-l-4 border-red-600 bg-red-50 text-red-950 text-sm font-semibold shadow-sm transition-all duration-200';
+        statusIcon.className = 'w-5 h-5 text-red-600 flex-shrink-0';
+        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>';
+      } else if (variant === 'info') {
+        statusBanner.className = 'flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-l-4 border-sky-600 bg-sky-50 text-sky-950 text-sm font-semibold shadow-sm transition-all duration-200';
+        statusIcon.className = 'w-5 h-5 text-sky-600 flex-shrink-0';
+        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>';
+      } else {
+        statusBanner.className = 'flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-l-4 border-emerald-600 bg-emerald-50 text-emerald-950 text-sm font-semibold shadow-sm transition-all duration-200';
+        statusIcon.className = 'w-5 h-5 text-emerald-600 flex-shrink-0';
+        statusIcon.innerHTML = '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>';
+      }
+    }
+
+    // Aktualizacja licznika znaków oraz podglądu wartości na żywo
+    function syncInputState() {
+      const val = inputEl.value;
+      charCounter.textContent = `${val.length} / 20`;
+      liveValuePreview.textContent = val ? `"${val}"` : '(puste)';
+
+      if (val.length > 0) {
+        clearInputBtn.classList.remove('hidden');
+      } else {
+        clearInputBtn.classList.add('hidden');
+      }
+    }
+
+    // Obsługa zatwierdzenia przyciskiem OK (defaultButton="1")
+    function handleOk() {
+      const val = inputEl.value.trim();
+
+      if (!val) {
+        setBanner('Wartość w polu "Wprowadź ładunek lub identyfikator terminu" jest wymagana.', 'error');
+        inputWrapper.classList.remove('border-sky-600');
+        inputWrapper.classList.add('border-red-500');
+        addLog('Walidacja: próba wysłania pustego pola DeliveryUnloadingId.', 'text-red-400');
+        inputEl.focus();
+        return;
+      }
+
+      inputWrapper.classList.remove('border-red-500');
+      inputWrapper.classList.add('border-sky-600');
+
+      setBanner(`Rozpoczęto rozładunek dla ID: ${val}`, 'success');
+      addLog(`Akcja [OK] -> Wysłano DeliveryUnloadingId="${val}"`, 'text-emerald-400');
+
+      inputEl.value = '';
+      syncInputState();
+      inputEl.focus();
+    }
+
+    // Obsługa anulowania przyciskiem Anuluj (CancelExitProcess)
+    function handleCancel() {
+      inputEl.value = '';
+      inputWrapper.classList.remove('border-red-500');
+      inputWrapper.classList.add('border-sky-600');
+      syncInputState();
+
+      setBanner('Operacja anulowana (CancelExitProcess).', 'info');
+      addLog('Akcja [Anuluj] -> Wywołano CancelExitProcess', 'text-amber-300');
+      inputEl.focus();
+    }
+
+    // Symulacja odczytu skanera kodów kreskowych
+    function triggerSimulatedScan(code) {
+      inputEl.value = code.slice(0, 20);
+      inputWrapper.classList.remove('border-red-500');
+      inputWrapper.classList.add('border-emerald-500');
+      setTimeout(() => {
+        inputWrapper.classList.remove('border-emerald-500');
+        inputWrapper.classList.add('border-sky-600');
+      }, 450);
+
+      syncInputState();
+      addLog(`Skaner: odczytano kod "${inputEl.value}"`, 'text-emerald-300');
+      inputEl.focus();
+    }
+
+    // Nasłuch zdarzeń
+    inputEl.addEventListener('input', () => {
+      inputWrapper.classList.remove('border-red-500');
+      inputWrapper.classList.add('border-sky-600');
+      syncInputState();
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleOk();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        handleCancel();
+      }
+    });
+
+    clearInputBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      syncInputState();
+      inputEl.focus();
+    });
+
+    btnOk.addEventListener('click', handleOk);
+    btnCancel.addEventListener('click', handleCancel);
+    headerCancelBtn.addEventListener('click', handleCancel);
+
+    scanBtn.addEventListener('click', () => {
+      const sampleCodes = ['LD-2026-004819', 'APT-88412', 'TERM-PL-0092', 'LD-2026-009104'];
+      const randomCode = sampleCodes[Math.floor(Math.random() * sampleCodes.length)];
+      triggerSimulatedScan(randomCode);
+    });
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const code = chip.getAttribute('data-scan');
+        triggerSimulatedScan(code);
+      });
+    });
+
+    clearLogBtn.addEventListener('click', () => {
+      eventLog.innerHTML = '';
+      addLog('Wyczyszczono dziennik zdarzeń.', 'text-slate-400');
+    });
+
+    resetAllBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      inputWrapper.classList.remove('border-red-500');
+      inputWrapper.classList.add('border-sky-600');
+      syncInputState();
+      setBanner('Praca zakończona', 'success');
+      addLog('Przywrócono stan początkowy z XML (Status=3).', 'text-sky-300');
+      inputEl.focus();
+    });
+  </script>
+</body>
+</html>
